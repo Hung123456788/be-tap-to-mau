@@ -363,16 +363,17 @@
     sampleModalTitle.innerHTML = 'Hình mẫu: ' + tpl.name;
   }
 
+  var PAPER_COLOR = '#FFFDF8';
+
   function applyStrokeStyle(ctx, tool, colorIdx, size) {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.lineWidth = size;
-    if (tool === 'eraser') {
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.strokeStyle = 'rgba(0,0,0,1)';
-      ctx.fillStyle = 'rgba(0,0,0,1)';
+    ctx.globalCompositeOperation = 'source-over';
+    if (tool === 'eraser' || tool === 'e') {
+      ctx.strokeStyle = PAPER_COLOR;
+      ctx.fillStyle = PAPER_COLOR;
     } else {
-      ctx.globalCompositeOperation = 'source-over';
       var col = (COLORS[colorIdx] && COLORS[colorIdx].hex) ? COLORS[colorIdx].hex : '#F04E45';
       ctx.strokeStyle = col;
       ctx.fillStyle = col;
