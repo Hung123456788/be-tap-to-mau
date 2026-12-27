@@ -84,10 +84,14 @@
 
   var saveModal = document.getElementById('saveModal');
   var saveModalTitle = document.getElementById('saveModalTitle');
+  var savePreviewWrap = document.getElementById('savePreviewWrap');
+  var saveTip = document.getElementById('saveTip');
   var exportImage = document.getElementById('exportImage');
-  var btnDownloadLink = document.getElementById('btnDownloadLink');
+  var btnDownloadImg = document.getElementById('btnDownloadImg');
   var btnCloseSave = document.getElementById('btnCloseSave');
   var btnSaveOk = document.getElementById('btnSaveOk');
+  var currentExportDataUrl = '';
+  var currentExportFilename = 'be-tap-to.png';
 
   var doneModal = document.getElementById('doneModal');
   var donePreviewImg = document.getElementById('donePreviewImg');
@@ -893,16 +897,137 @@
       sfxUndo();
     });
 
+    function isIOSDevice() {
+      var ua = navigator.userAgent || '';
+      if (/iPad|iPhone|iPod/.test(ua)) {
+        return true;
+      }
+      if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints && navigator.maxTouchPoints > 1) {
+        return true;
+      }
+      return false;
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      var parts = dataUrl.split(',');
+      var mimeMatch = parts[0].match(/:(.*?);/);
+      var mime = mimeMatch ? mimeMatch[1] : 'image/png';
+      var bin = window.atob(parts[1]);
+      var len = bin.length;
+      var bytes = new Uint8Array(len);
+      var k;
+      for (k = 0; k < len; k++) {
+        bytes[k] = bin.charCodeAt(k);
+      }
+      return new Blob([bytes], { type: mime });
+    }
+
+    function triggerBlobDownload(dataUrl, filename) {
+      var url = dataUrl;
+      var revoke = false;
+      try {
+        if (window.Blob && window.Uint8Array && window.atob && window.URL && window.URL.createObjectURL) {
+          var blob = dataUrlToBlob(dataUrl);
+          url = window.URL.createObjectURL(blob);
+          revoke = true;
+        }
+      } catch (e) {
+        url = dataUrl;
+        revoke = false;
+      }
+
+      var a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.setAttribute('download', filename);
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      if (revoke) {
+        setTimeout(function () {
+          try {
+            window.URL.revokeObjectURL(url);
+          } catch (e2) {}
+        }, 1500);
+      }
+    }
+
     btnSave.addEventListener('click', function () {
       var tpl = TEMPLATES[state.templateIndex];
-      var dataUrl = composeExportDataUrl();
-      exportImage.src = dataUrl;
-      btnDownloadLink.href = dataUrl;
-      btnDownloadLink.setAttribute('download', 'be-tap-to-' + tpl.id + '.png');
+      currentExportDataUrl = composeExportDataUrl();
+      currentExportFilename = 'be-tap-to-' + tpl.id + '.png';
+      exportImage.src = currentExportDataUrl;
       saveModalTitle.innerHTML = 'Tác phẩm: ' + tpl.name;
+      if (savePreviewWrap) {
+        savePreviewWrap.className = 'save-preview-wrap';
+      }
+      if (isIOSDevice()) {
+        if (saveTip) {
+          saveTip.innerHTML = 'Trên iPad: <b>nhấn giữ vào bức tranh</b> khoảng 1–2 giây rồi chọn <b>Lưu hình ảnh</b>.';
+        }
+        if (btnDownloadImg) {
+          btnDownloadImg.innerHTML = 'Cách lưu vào iPad';
+        }
+      } else {
+        if (saveTip) {
+          saveTip.innerHTML = 'Bấm <b>Tải về máy</b> để lưu ảnh PNG, hoặc nhấn giữ vào ảnh để lưu.';
+        }
+        if (btnDownloadImg) {
+          btnDownloadImg.innerHTML = 'Tải về máy';
+        }
+      }
       showModal(saveModal);
       sfxPop();
     });
+
+    if (btnDownloadImg) {
+      btnDownloadImg.addEventListener('click', function () {
+        if (!currentExportDataUrl) {
+          return;
+        }
+        sfxPop();
+        if (isIOSDevice()) {
+          // Try native iOS 15+ Share Sheet with file when supported
+          try {
+            if (navigator.share && navigator.canShare && typeof window.File === 'function') {
+              var shareBlob = dataUrlToBlob(currentExportDataUrl);
+              var shareFile = new File([shareBlob], currentExportFilename, { type: 'image/png' });
+              if (navigator.canShare({ files: [shareFile] })) {
+                navigator.share({
+                  files: [shareFile],
+                  title: 'Bé Tập Tô Màu'
+                });
+                return;
+              }
+            }
+          } catch (e) {}
+
+          // iPad mini 1-3 (iOS 9-14): highlight image & guide long-press Save Image
+          if (savePreviewWrap) {
+            savePreviewWrap.className = 'save-preview-wrap save-preview-highlight';
+          }
+          if (saveTip) {
+            saveTip.innerHTML = '<b>Bước 1:</b> Nhấn giữ ngón tay lên bức tranh trong khung xanh 1–2 giây.<br><b>Bước 2:</b> Chọn <b>Lưu hình ảnh</b> (Save Image) để lưu về Ảnh!';
+          }
+          return;
+        }
+
+        // Desktop / Android / Chrome: real Blob download
+        try {
+          triggerBlobDownload(currentExportDataUrl, currentExportFilename);
+          if (saveTip) {
+            saveTip.innerHTML = 'Đã tải ảnh <b>' + currentExportFilename + '</b> về máy!';
+          }
+        } catch (err) {
+          logDebug('Download err: ' + err.message);
+          if (saveTip) {
+            saveTip.innerHTML = 'Hãy nhấn chuột phải (hoặc nhấn giữ) vào ảnh để lưu nhé!';
+          }
+        }
+      });
+    }
+
     btnCloseSave.addEventListener('click', function () {
       hideModal(saveModal);
     });
@@ -964,6 +1089,30 @@
     });
   }
 
+  /* ---------- Offline Cache Registration ---------- */
+  function registerOfflineSupport() {
+    // Legacy AppCache update hook for iPad mini 1 (iOS 9.3.x)
+    if (window.applicationCache) {
+      try {
+        window.applicationCache.addEventListener('updateready', function () {
+          try {
+            if (window.applicationCache.status === window.applicationCache.UPDATEREADY) {
+              window.applicationCache.swapCache();
+              logDebug('AppCache updated');
+            }
+          } catch (e) {}
+        }, false);
+      } catch (e2) {}
+    }
+
+    // Service Worker for iPad mini 2/3/4 (iOS 11.3+) & modern browsers
+    if (navigator.serviceWorker && typeof navigator.serviceWorker.register === 'function') {
+      try {
+        navigator.serviceWorker.register('sw.js');
+      } catch (e3) {}
+    }
+  }
+
   /* ---------- Init ---------- */
   function init() {
     if (!TEMPLATES.length) {
@@ -998,7 +1147,8 @@
       }
     }
     loadTemplate(startIndex);
-    logDebug('Ready! dpr=' + dpr + ', tpl=' + TEMPLATES[startIndex].id);
+    registerOfflineSupport();
+    logDebug('Ready! dpr=' + dpr + ', tpl=' + TEMPLATES[startIndex].id + ', count=' + TEMPLATES.length);
   }
 
   if (document.readyState === 'loading') {

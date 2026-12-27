@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" manifest="cache.appcache">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -152,12 +152,12 @@
           <div class="modal-title" id="saveModalTitle">Tác phẩm của bé</div>
           <button id="btnCloseSave" class="close-btn" type="button" aria-label="Đóng">×</button>
         </div>
-        <div class="save-preview-wrap">
+        <div class="save-preview-wrap" id="savePreviewWrap">
           <img id="exportImage" alt="Tranh đã tô của bé">
         </div>
-        <div class="save-tip">Trên iPad: nhấn giữ vào ảnh rồi chọn <b>Lưu hình ảnh</b>.</div>
+        <div id="saveTip" class="save-tip">Trên iPad: nhấn giữ trực tiếp vào ảnh bên trên rồi chọn <b>Lưu hình ảnh</b>.</div>
         <div class="modal-footer">
-          <a id="btnDownloadLink" class="pill-btn gallery-btn" download="be-tap-to.png" href="#">Tải về máy</a>
+          <button id="btnDownloadImg" class="pill-btn gallery-btn" type="button">Tải về máy</button>
           <button id="btnSaveOk" class="pill-btn done-btn" type="button">Đóng</button>
         </div>
       </div>

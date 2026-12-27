@@ -632,7 +632,21 @@ button, a {
 
 /* Gallery Modal */
 .gallery-card {
-  width: 780px;
+  width: 790px;
+  max-height: 86vh;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.gallery-card .modal-header {
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
 }
 
 .gallery-grid {
@@ -644,13 +658,16 @@ button, a {
   -webkit-box-pack: center;
   -webkit-justify-content: center;
   justify-content: center;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px;
 }
 
 .tpl-card {
   position: relative;
-  width: 224px;
-  margin: 8px;
-  padding: 10px;
+  width: 218px;
+  margin: 7px;
+  padding: 9px;
   background-color: #FFFFFF;
   border: 3px solid #E5D6BC;
   border-radius: 18px;
@@ -748,13 +765,25 @@ button, a {
   border: 3px solid #E5D6BC;
   border-radius: 16px;
   padding: 6px;
+  -webkit-transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.save-preview-wrap img {
+.save-preview-wrap.save-preview-highlight {
+  border-color: #3E8DE2;
+  box-shadow: 0 0 0 5px rgba(62, 141, 226, 0.28);
+}
+
+.save-preview-wrap img,
+#exportImage,
+#donePreviewImg {
   display: block;
   width: 100%;
   height: auto;
   border-radius: 10px;
+  -webkit-touch-callout: default !important;
+  -webkit-user-select: auto !important;
+  user-select: auto !important;
 }
 
 .save-tip {
