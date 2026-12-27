@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Bé Tập Tô">
+  <meta name="format-detection" content="telephone=no">
+  <title>Bé Tập Tô Màu - Tranh Vẽ Theo Mẫu</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FFE28A'/%3E%3Ccircle cx='22' cy='24' r='9' fill='%23F04E45'/%3E%3Ccircle cx='42' cy='24' r='9' fill='%233E8DE2'/%3E%3Ccircle cx='22' cy='42' r='9' fill='%233CB865'/%3E%3Ccircle cx='42' cy='42' r='9' fill='%23FF70A6'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top compact bar -->
+    <div id="topbar">
+      <div class="topbar-left">
+        <button id="btnGallery" class="pill-btn gallery-btn" type="button" aria-label="Chọn tranh">
+          <span class="btn-icon icon-grid"></span>
+          <span class="btn-label">Chọn tranh</span>
+        </button>
+        <div id="templateTitle" class="template-title">Ngôi Nhà Nhỏ</div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btnSound" class="icon-round-btn" type="button" aria-label="Âm thanh" title="Âm thanh">
+          <span id="soundIcon" class="btn-icon icon-sound-on"></span>
+        </button>
+        <button id="btnUndo" class="icon-round-btn" type="button" aria-label="Hoàn tác" title="Hoàn tác">
+          <span class="btn-icon icon-undo"></span>
+        </button>
+        <button id="btnClear" class="icon-round-btn danger-soft" type="button" aria-label="Xóa vẽ lại" title="Xóa vẽ lại">
+          <span class="btn-icon icon-trash"></span>
+        </button>
+        <button id="btnDone" class="pill-btn done-btn" type="button">
+          <span class="btn-icon icon-star"></span>
+          <span class="btn-label">Xong rồi!</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main workspace -->
+    <div id="workspace">
+      <!-- Left panel: Color palette -->
+      <div id="palettePanel" class="side-panel">
+        <div id="paletteGrid" class="palette-grid"></div>
+      </div>
+
+      <!-- Center: Paper drawing board -->
+      <div id="boardWrap">
+        <div id="paperFrame">
+          <div id="canvasStage">
+            <canvas id="drawCanvas" width="760" height="570"></canvas>
+            <canvas id="outlineCanvas" width="760" height="570"></canvas>
+          </div>
+
+          <!-- Small floating sample card -->
+          <button id="sampleCard" type="button" title="Xem hình mẫu lớn">
+            <span class="sample-badge">Mẫu</span>
+            <canvas id="sampleThumb" width="160" height="120"></canvas>
+          </button>
+
+          <!-- Celebration overlay canvas -->
+          <canvas id="celebrateCanvas" width="760" height="570"></canvas>
+        </div>
+      </div>
+
+      <!-- Right panel: Brush sizes, eraser, save -->
+      <div id="toolPanel" class="side-panel">
+        <div class="tool-group">
+          <div class="tool-heading">Cỡ bút</div>
+          <button class="brush-btn" type="button" data-size="10" aria-label="Bút nhỏ">
+            <span class="brush-dot dot-sm"></span>
+          </button>
+          <button class="brush-btn active" type="button" data-size="22" aria-label="Bút vừa">
+            <span class="brush-dot dot-md"></span>
+          </button>
+          <button class="brush-btn" type="button" data-size="40" aria-label="Bút to">
+            <span class="brush-dot dot-lg"></span>
+          </button>
+        </div>
+
+        <div class="tool-divider"></div>
+
+        <div class="tool-group">
+          <button id="btnBrush" class="mode-btn active" type="button" aria-label="Bút tô">
+            <span class="btn-icon icon-brush"></span>
+            <span class="mini-label">Tô màu</span>
+          </button>
+          <button id="btnEraser" class="mode-btn" type="button" aria-label="Tẩy">
+            <span class="btn-icon icon-eraser"></span>
+            <span class="mini-label">Tẩy</span>
+          </button>
+        </div>
+
+        <div class="tool-divider"></div>
+
+        <div class="tool-group">
+          <button id="btnSave" class="mode-btn save-btn" type="button" aria-label="Lưu ảnh">
+            <span class="btn-icon icon-save"></span>
+            <span class="mini-label">Lưu ảnh</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Gallery picker -->
+    <div id="galleryModal" class="modal-backdrop hidden">
+      <div class="modal-card gallery-card">
+        <div class="modal-header">
+          <div class="modal-title">Chọn bức tranh bé thích</div>
+          <button id="btnCloseGallery" class="close-btn" type="button" aria-label="Đóng">×</button>
+        </div>
+        <div id="galleryGrid" class="gallery-grid"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Large sample preview -->
+    <div id="sampleModal" class="modal-backdrop hidden">
+      <div class="modal-card sample-card-modal">
+        <div class="modal-header">
+          <div class="modal-title" id="sampleModalTitle">Hình mẫu</div>
+          <button id="btnCloseSample" class="close-btn" type="button" aria-label="Đóng">×</button>
+        </div>
+        <div class="sample-large-wrap">
+          <canvas id="sampleLarge" width="560" height="420"></canvas>
+        </div>
+        <div class="modal-footer">
+          <button id="btnSampleOk" class="pill-btn done-btn" type="button">Tiếp tục tô nào</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Clear confirmation -->
+    <div id="clearModal" class="modal-backdrop hidden">
+      <div class="modal-card confirm-card">
+        <div class="modal-title confirm-title">Xóa để tô lại từ đầu nhé?</div>
+        <div class="modal-subtitle">Những nét vẽ ở bức tranh này sẽ được làm sạch.</div>
+        <div class="confirm-actions">
+          <button id="btnCancelClear" class="pill-btn cancel-btn" type="button">Giữ lại</button>
+          <button id="btnConfirmClear" class="pill-btn danger-btn" type="button">Xóa sạch</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Export / Save image -->
+    <div id="saveModal" class="modal-backdrop hidden">
+      <div class="modal-card save-card-modal">
+        <div class="modal-header">
+          <div class="modal-title" id="saveModalTitle">Tác phẩm của bé</div>
+          <button id="btnCloseSave" class="close-btn" type="button" aria-label="Đóng">×</button>
+        </div>
+        <div class="save-preview-wrap">
+          <img id="exportImage" alt="Tranh đã tô của bé">
+        </div>
+        <div class="save-tip">Trên iPad: nhấn giữ vào ảnh rồi chọn <b>Lưu hình ảnh</b>.</div>
+        <div class="modal-footer">
+          <a id="btnDownloadLink" class="pill-btn gallery-btn" download="be-tap-to.png" href="#">Tải về máy</a>
+          <button id="btnSaveOk" class="pill-btn done-btn" type="button">Đóng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Celebration / Done -->
+    <div id="doneModal" class="modal-backdrop hidden">
+      <div class="modal-card done-card">
+        <div class="done-stars">
+          <span class="big-star"></span>
+          <span class="big-star big-star-mid"></span>
+          <span class="big-star"></span>
+        </div>
+        <div class="modal-title done-title">Bé tô đẹp lắm!</div>
+        <div class="modal-subtitle">Bé đã nhận được ngôi sao cho bức tranh này.</div>
+        <div class="done-preview-wrap">
+          <img id="donePreviewImg" alt="Tranh hoàn thành">
+        </div>
+        <div class="confirm-actions">
+          <button id="btnKeepPainting" class="pill-btn cancel-btn" type="button">Tô tiếp</button>
+          <button id="btnNextPicture" class="pill-btn done-btn" type="button">Tranh tiếp theo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Startup Splash Screen -->
+    <div id="splashScreen" class="splash-screen">
+      <div class="splash-inner">
+        <div class="splash-photo-wrap">
+          <div class="splash-polaroid">
+            <img src="assets/splash.jpg" alt="Công chúa nhỏ" class="splash-photo">
+          </div>
+        </div>
+        <div class="splash-content">
+          <div class="splash-app-title">Bé Tập Tô Màu</div>
+          <div class="splash-note-card">
+            <div class="splash-note-tape"></div>
+            <div class="splash-message">con gái chơi vui vẻ nhé!<br>Chơi ít thôi không chú cắt game đó nhá</div>
+          </div>
+          <button id="btnStartGame" class="pill-btn done-btn splash-start-btn" type="button">
+            <span class="btn-icon icon-star"></span>
+            <span class="btn-label">Bắt đầu tô nào!</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Optional debug bar (?debug=1) -->
+    <div id="debugLog" class="debug-log hidden"></div>
+  </div>
+
+  <script src="templates.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
